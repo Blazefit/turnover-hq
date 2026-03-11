@@ -103,6 +103,7 @@
             <button data-nav="turnovers" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium transition">Turnovers</button>
             <button data-nav="tasks" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium transition">Tasks</button>
             <button data-nav="team" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium transition">Team</button>
+            <button data-nav="checklists" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium transition">Checklists</button>
           </div>
 
           <div class="flex items-center gap-3">
@@ -119,6 +120,7 @@
         <button data-nav="turnovers" class="nav-btn-mobile px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition">Turnovers</button>
         <button data-nav="tasks" class="nav-btn-mobile px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition">Tasks</button>
         <button data-nav="team" class="nav-btn-mobile px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition">Team</button>
+        <button data-nav="checklists" class="nav-btn-mobile px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition">Checklists</button>
       </div>
     </nav>
 
@@ -247,6 +249,23 @@
         </div>
         <div id="team-list" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <p class="text-gray-400 text-sm col-span-full">No team members yet.</p>
+        </div>
+      </div>
+
+      <!-- ==================== CHECKLISTS ==================== -->
+      <div id="page-checklists" class="page hidden">
+        <div class="flex items-center justify-between mb-6">
+          <div>
+            <h2 class="text-2xl font-bold text-gray-900">Checklists</h2>
+            <p class="text-gray-500 mt-1">Templates that auto-populate when tasks are created</p>
+          </div>
+          <button id="btn-add-template" class="bg-ocean-600 hover:bg-ocean-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+            New Template
+          </button>
+        </div>
+        <div id="templates-list" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <p class="text-gray-400 text-sm col-span-full">No checklist templates yet.</p>
         </div>
       </div>
     </main>

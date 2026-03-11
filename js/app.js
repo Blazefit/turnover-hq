@@ -8,6 +8,7 @@ import { initProperties, loadProperties, getPropertiesCount } from './properties
 import { initTurnovers, loadTurnovers, getTodayTurnoversCount, getUpcomingTurnovers } from './turnovers.js';
 import { initTasks, loadTasks, getPendingTasksCount, getIssueCount, getActiveTasks } from './tasks.js';
 import { initTeam, loadTeamMembers } from './team.js';
+import { initChecklists, loadTemplates } from './checklists.js';
 
 // ---- State ----
 let currentUser = null;
@@ -179,8 +180,9 @@ async function showApp() {
   initTurnovers();
   initTasks();
   initTeam();
+  initChecklists();
 
-  await Promise.all([loadProperties(), loadTurnovers(), loadTasks(), loadTeamMembers()]);
+  await Promise.all([loadProperties(), loadTurnovers(), loadTasks(), loadTeamMembers(), loadTemplates()]);
   navigate('dashboard');
 }
 

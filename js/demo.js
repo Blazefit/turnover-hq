@@ -120,7 +120,6 @@ export const demoDb = {
     const i = tasks.findIndex(t => t.id === id);
     if (i >= 0) {
       Object.assign(tasks[i], updates, { updated_at: new Date().toISOString() });
-      // Auto-update turnover status
       const task = tasks[i];
       const turnoverTasks = tasks.filter(t => t.turnover_id === task.turnover_id);
       const doneCount = turnoverTasks.filter(t => t.status === 'done' || t.status === 'skipped').length;
@@ -133,4 +132,92 @@ export const demoDb = {
       }
     }
   },
+
+  // Checklist Templates
+  getTemplates: () => [...checklistTemplates].map(t => ({
+    ...t,
+    checklist_template_items: templateItems.filter(i => i.template_id === t.id).sort((a, b) => a.sort_order - b.sort_order),
+    properties: properties.find(p => p.id === t.property_id) ? { name: properties.find(p => p.id === t.property_id).name } : null,
+  })),
+  insertTemplate: (record, items) => {
+    record.id = uid(); record.created_at = new Date().toISOString();
+    checklistTemplates.push(record);
+    items.forEach(item => { templateItems.push({ id: uid(), template_id: record.id, ...item }); });
+    return record;
+  },
+  updateTemplate: (id, updates, items) => {
+    const i = checklistTemplates.findIndex(t => t.id === id);
+    if (i >= 0) Object.assign(checklistTemplates[i], updates);
+    templateItems = templateItems.filter(ti => ti.template_id !== id);
+    items.forEach(item => { templateItems.push({ id: uid(), template_id: id, ...item }); });
+  },
+  deleteTemplate: (id) => { checklistTemplates = checklistTemplates.filter(t => t.id !== id); templateItems = templateItems.filter(ti => ti.template_id !== id); },
+
+  // Task Checklist Items
+  getTaskChecklistItems: (taskId) => taskChecklistItems.filter(i => i.task_id === taskId).sort((a, b) => a.sort_order - b.sort_order),
+  updateChecklistItem: (id, updates) => { const i = taskChecklistItems.findIndex(ci => ci.id === id); if (i >= 0) Object.assign(taskChecklistItems[i], updates); },
+
+  // Task Photos
+  getTaskPhotos: (taskId) => taskPhotos.filter(p => p.task_id === taskId).sort((a, b) => a.uploaded_at.localeCompare(b.uploaded_at)),
+  insertTaskPhoto: (record) => { record.id = uid(); record.uploaded_at = new Date().toISOString(); record.approved = false; taskPhotos.push(record); return record; },
+  deleteTaskPhoto: (id) => { taskPhotos = taskPhotos.filter(p => p.id !== id); },
 };
+
+// Demo checklist data
+let checklistTemplates = [
+  { id: uid(), user_id: DEMO_USER.id, property_id: null, task_type: 'clean', title: 'Standard Deep Clean', sort_order: 0, created_at: new Date().toISOString() },
+  { id: uid(), user_id: DEMO_USER.id, property_id: null, task_type: 'inspect', title: 'Quality Check', sort_order: 0, created_at: new Date().toISOString() },
+  { id: uid(), user_id: DEMO_USER.id, property_id: null, task_type: 'pool', title: 'Pool Service Check', sort_order: 0, created_at: new Date().toISOString() },
+];
+
+let templateItems = [
+  // Clean template items
+  { id: uid(), template_id: checklistTemplates[0].id, label: 'Strip all beds and remake with fresh linens', sort_order: 0, photo_required: false },
+  { id: uid(), template_id: checklistTemplates[0].id, label: 'Clean all bathrooms (toilets, showers, sinks, mirrors)', sort_order: 1, photo_required: true },
+  { id: uid(), template_id: checklistTemplates[0].id, label: 'Vacuum all floors and mop tile/hardwood', sort_order: 2, photo_required: false },
+  { id: uid(), template_id: checklistTemplates[0].id, label: 'Wipe all kitchen surfaces and appliances', sort_order: 3, photo_required: true },
+  { id: uid(), template_id: checklistTemplates[0].id, label: 'Empty all trash cans and replace liners', sort_order: 4, photo_required: false },
+  { id: uid(), template_id: checklistTemplates[0].id, label: 'Clean sliding glass doors and windows', sort_order: 5, photo_required: false },
+  { id: uid(), template_id: checklistTemplates[0].id, label: 'Wipe patio/lanai furniture', sort_order: 6, photo_required: true },
+  // Inspect template items
+  { id: uid(), template_id: checklistTemplates[1].id, label: 'Check all lights and replace burned bulbs', sort_order: 0, photo_required: false },
+  { id: uid(), template_id: checklistTemplates[1].id, label: 'Test smoke detectors and CO alarms', sort_order: 1, photo_required: false },
+  { id: uid(), template_id: checklistTemplates[1].id, label: 'Check AC filter and thermostat setting', sort_order: 2, photo_required: true },
+  { id: uid(), template_id: checklistTemplates[1].id, label: 'Inspect for any damage or maintenance needs', sort_order: 3, photo_required: true },
+  { id: uid(), template_id: checklistTemplates[1].id, label: 'Verify fire extinguisher accessible and in date', sort_order: 4, photo_required: false },
+  // Pool template items
+  { id: uid(), template_id: checklistTemplates[2].id, label: 'Test water chemistry (pH, chlorine, alkalinity)', sort_order: 0, photo_required: true },
+  { id: uid(), template_id: checklistTemplates[2].id, label: 'Skim surface and vacuum pool floor', sort_order: 1, photo_required: false },
+  { id: uid(), template_id: checklistTemplates[2].id, label: 'Clean skimmer baskets and pump basket', sort_order: 2, photo_required: false },
+  { id: uid(), template_id: checklistTemplates[2].id, label: 'Check pool equipment and heater', sort_order: 3, photo_required: false },
+  { id: uid(), template_id: checklistTemplates[2].id, label: 'Adjust chemicals as needed', sort_order: 4, photo_required: true },
+];
+
+let taskChecklistItems = [];
+let taskPhotos = [];
+
+// Auto-populate task checklist items from templates for demo tasks
+(function populateDemoChecklists() {
+  for (const task of tasks) {
+    // Find matching template: property-specific first, then global (null property_id)
+    let template = checklistTemplates.find(t => t.task_type === task.task_type && t.property_id === task.property_id);
+    if (!template) template = checklistTemplates.find(t => t.task_type === task.task_type && !t.property_id);
+    if (!template) continue;
+
+    const items = templateItems.filter(i => i.template_id === template.id).sort((a, b) => a.sort_order - b.sort_order);
+    items.forEach(item => {
+      // For the first turnover's "done" clean task, mark some items as checked
+      const isDoneTask = task.status === 'done';
+      const checked = isDoneTask;
+      taskChecklistItems.push({
+        id: uid(),
+        task_id: task.id,
+        label: item.label,
+        sort_order: item.sort_order,
+        photo_required: item.photo_required,
+        checked,
+        checked_at: checked ? new Date().toISOString() : null,
+      });
+    });
+  }
+})();

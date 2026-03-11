@@ -163,6 +163,93 @@
   box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
 }
 
+/* Task card expand */
+.task-card {
+  transition: box-shadow 0.15s;
+}
+.task-card-expanded {
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+.task-detail-panel {
+  animation: slideDown 0.15s ease-out;
+}
+@keyframes slideDown {
+  from { opacity: 0; max-height: 0; }
+  to { opacity: 1; max-height: 600px; }
+}
+
+/* Checklist progress bar */
+.checklist-progress-track {
+  height: 4px;
+  background: #e5e7eb;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.checklist-progress-bar {
+  height: 100%;
+  background: #0ea5e9;
+  border-radius: 2px;
+  transition: width 0.3s ease;
+}
+.checklist-progress-done {
+  background: #22c55e;
+}
+
+/* Checklist items */
+.checklist-item {
+  transition: background 0.1s;
+}
+.checklist-item-checked {
+  opacity: 0.7;
+}
+
+/* Photo grid */
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  gap: 8px;
+}
+.photo-thumb-container {
+  position: relative;
+}
+.photo-thumb {
+  width: 100%;
+  height: 80px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.photo-thumb:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+.photo-delete-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: rgba(239, 68, 68, 0.9);
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.photo-delete-btn:hover {
+  background: #dc2626;
+}
+
+/* Photo upload label */
+.photo-upload-label:hover {
+  text-decoration: underline;
+}
+
 /* Scrollbar */
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
