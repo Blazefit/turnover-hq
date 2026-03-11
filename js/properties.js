@@ -5,6 +5,9 @@
 import supabase, { DEMO_MODE } from './supabase.js';
 import { demoDb } from './demo.js';
 import { openModal, closeModal, showToast, escHtml, getCurrentUser } from './app.js';
+import { syncProperty } from './ical-sync.js';
+import { loadTurnovers } from './turnovers.js';
+import { loadTasks } from './tasks.js';
 
 let properties = [];
 let initialized = false;
@@ -29,6 +32,7 @@ export async function loadProperties() {
 export async function getPropertiesCount() { return properties.length; }
 export function getPropertyOptions() { return properties.map(p => ({ id: p.id, name: p.name })); }
 export function getPropertyName(id) { return properties.find(p => p.id === id)?.name || 'Unknown'; }
+export function getPropertiesWithIcal() { return properties.filter(p => p.ical_url); }
 
 function renderProperties() {
   const container = document.getElementById('properties-list');
@@ -66,6 +70,18 @@ function renderProperties() {
         ${p.nightly_rate ? `<div class="text-gray-500">Rate: <span class="text-gray-700">$${Number(p.nightly_rate).toFixed(0)}/night</span></div>` : ''}
       </div>
       ${p.hoa_rules ? `<div class="mt-3 text-xs text-amber-700 bg-amber-50 rounded-lg px-3 py-2">HOA: ${escHtml(p.hoa_rules.substring(0, 80))}${p.hoa_rules.length > 80 ? '...' : ''}</div>` : ''}
+      ${p.ical_url ? `
+        <div class="mt-2 flex items-center justify-between">
+          <span class="text-xs text-green-600 flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            iCal connected
+          </span>
+          <button class="sync-property text-xs text-ocean-600 hover:text-ocean-700 font-medium flex items-center gap-1" data-id="${p.id}" data-ical="${escHtml(p.ical_url)}">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            Sync Now
+          </button>
+        </div>
+      ` : ''}
     </div>
   `).join('');
 
@@ -74,6 +90,23 @@ function renderProperties() {
       e.stopPropagation();
       const prop = properties.find(p => p.id === btn.dataset.id);
       if (prop) showPropertyForm(prop);
+    });
+  });
+
+  container.querySelectorAll('.sync-property').forEach(btn => {
+    btn.addEventListener('click', async e => {
+      e.stopPropagation();
+      btn.textContent = 'Syncing...';
+      btn.disabled = true;
+      const result = await syncProperty(btn.dataset.id, btn.dataset.ical);
+      showToast(result.message);
+      btn.textContent = 'Sync Now';
+      btn.disabled = false;
+      if (result.created > 0) {
+        await loadProperties();
+        await loadTurnovers();
+        await loadTasks();
+      }
     });
   });
 
@@ -171,6 +204,14 @@ function showPropertyForm(existing = null) {
         <label class="form-label">Special Notes</label>
         <textarea name="special_notes" class="form-input" rows="2" placeholder="Anything the team should know">${escHtml(p.special_notes || '')}</textarea>
       </div>
+      <div>
+        <label class="form-label flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-ocean-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          iCal Feed URL
+        </label>
+        <input name="ical_url" class="form-input" value="${escHtml(p.ical_url || '')}" placeholder="https://www.airbnb.com/calendar/ical/12345.ics?s=abc...">
+        <p class="text-xs text-gray-400 mt-1">Paste your Airbnb or Vrbo iCal link to auto-sync turnovers</p>
+      </div>
       <button type="submit" class="w-full bg-ocean-600 hover:bg-ocean-700 text-white font-semibold py-2.5 rounded-lg transition">
         ${isEdit ? 'Update Property' : 'Add Property'}
       </button>
@@ -195,6 +236,7 @@ function showPropertyForm(existing = null) {
       lock_type: form.get('lock_type'),
       hoa_rules: form.get('hoa_rules'),
       special_notes: form.get('special_notes'),
+      ical_url: form.get('ical_url') || null,
     };
 
     if (DEMO_MODE) {

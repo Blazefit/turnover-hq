@@ -5,8 +5,9 @@
 import supabase, { DEMO_MODE } from './supabase.js';
 import { demoDb } from './demo.js';
 import { openModal, closeModal, showToast, escHtml, formatDate, getCurrentUser, navigate } from './app.js';
-import { getPropertyOptions } from './properties.js';
+import { getPropertyOptions, getPropertiesWithIcal } from './properties.js';
 import { loadTasks } from './tasks.js';
+import { syncAllProperties } from './ical-sync.js';
 
 let turnovers = [];
 let currentFilter = 'all';
@@ -16,6 +17,7 @@ export function initTurnovers() {
   if (initialized) return;
   initialized = true;
   document.getElementById('btn-add-turnover').addEventListener('click', () => showTurnoverForm());
+  document.getElementById('btn-sync-ical')?.addEventListener('click', handleSyncAll);
   document.querySelectorAll('.turnover-filter').forEach(btn => {
     btn.addEventListener('click', () => {
       currentFilter = btn.dataset.filter;
@@ -23,6 +25,34 @@ export function initTurnovers() {
       renderTurnovers();
     });
   });
+}
+
+async function handleSyncAll() {
+  const icalProperties = getPropertiesWithIcal();
+  if (icalProperties.length === 0) {
+    showToast('No properties have iCal URLs. Add one in property settings.');
+    return;
+  }
+
+  const btn = document.getElementById('btn-sync-ical');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<svg class="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> Syncing...';
+  }
+
+  const results = await syncAllProperties(icalProperties);
+  const totalCreated = results.reduce((sum, r) => sum + (r.created || 0), 0);
+
+  if (totalCreated > 0) {
+    showToast(`Sync complete: ${totalCreated} new turnover${totalCreated > 1 ? 's' : ''} imported`);
+  } else {
+    showToast('Sync complete: all calendars up to date');
+  }
+
+  if (btn) {
+    btn.disabled = false;
+    btn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> Sync iCal';
+  }
 }
 
 export async function loadTurnovers() {

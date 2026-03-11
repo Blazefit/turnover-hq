@@ -79,7 +79,15 @@ export function navigate(page) {
   document.querySelectorAll('.nav-btn, .nav-btn-mobile').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.nav === page);
   });
-  if (page === 'dashboard') refreshDashboard();
+  // Refresh data when entering each page so it's always current
+  switch (page) {
+    case 'dashboard': refreshDashboard(); break;
+    case 'turnovers': loadTurnovers(); break;
+    case 'tasks': loadTasks(); break;
+    case 'properties': loadProperties(); break;
+    case 'team': loadTeamMembers(); break;
+    case 'checklists': loadTemplates(); break;
+  }
 }
 
 // ---- Dashboard ----

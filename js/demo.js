@@ -9,8 +9,8 @@ const DEMO_USER = { id: 'demo-user', email: 'demo@turnoverhq.com' };
 // Sample Naples properties
 const propIds = [uid(), uid(), uid()];
 let properties = [
-  { id: propIds[0], user_id: DEMO_USER.id, name: 'Gulf Shore Condo #204', address: '4001 Gulf Shore Blvd N', city: 'Naples', state: 'FL', zip: '34103', neighborhood: 'Vanderbilt Beach', beds: 2, baths: 2, nightly_rate: 375, property_type: 'condo', pool_type: 'community', lock_type: 'smart_lock', hoa_rules: 'No check-ins after 10pm. Pool hours 8am-10pm. Quiet hours after 11pm.', special_notes: 'Unit faces Gulf. Parking spot #204.', ical_url: null, active: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
-  { id: propIds[1], user_id: DEMO_USER.id, name: 'Naples Park Bungalow', address: '587 99th Ave N', city: 'Naples', state: 'FL', zip: '34108', neighborhood: 'Naples Park', beds: 3, baths: 2, nightly_rate: 280, property_type: 'house', pool_type: 'private', lock_type: 'lockbox', hoa_rules: null, special_notes: 'Pool cage needs monthly inspection. Lockbox code: last 4 of guest phone.', ical_url: null, active: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+  { id: propIds[0], user_id: DEMO_USER.id, name: 'Gulf Shore Condo #204', address: '4001 Gulf Shore Blvd N', city: 'Naples', state: 'FL', zip: '34103', neighborhood: 'Vanderbilt Beach', beds: 2, baths: 2, nightly_rate: 375, property_type: 'condo', pool_type: 'community', lock_type: 'smart_lock', hoa_rules: 'No check-ins after 10pm. Pool hours 8am-10pm. Quiet hours after 11pm.', special_notes: 'Unit faces Gulf. Parking spot #204.', ical_url: 'https://www.airbnb.com/calendar/ical/demo-gulf-shore.ics', active: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+  { id: propIds[1], user_id: DEMO_USER.id, name: 'Naples Park Bungalow', address: '587 99th Ave N', city: 'Naples', state: 'FL', zip: '34108', neighborhood: 'Naples Park', beds: 3, baths: 2, nightly_rate: 280, property_type: 'house', pool_type: 'private', lock_type: 'lockbox', hoa_rules: null, special_notes: 'Pool cage needs monthly inspection. Lockbox code: last 4 of guest phone.', ical_url: 'https://www.vrbo.com/calendar/ical/demo-naples-park.ics', active: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
   { id: propIds[2], user_id: DEMO_USER.id, name: 'Marco Island Villa', address: '1241 Winterberry Dr', city: 'Marco Island', state: 'FL', zip: '34145', neighborhood: 'Marco Island', beds: 4, baths: 3.5, nightly_rate: 520, property_type: 'villa', pool_type: 'private', lock_type: 'smart_lock', hoa_rules: 'Max 8 guests. No events/parties. Garbage pickup Tue & Fri.', special_notes: 'Boat dock available. Pool heater instructions in kitchen drawer.', ical_url: null, active: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
 ];
 
@@ -157,6 +157,9 @@ export const demoDb = {
   getTaskChecklistItems: (taskId) => taskChecklistItems.filter(i => i.task_id === taskId).sort((a, b) => a.sort_order - b.sort_order),
   updateChecklistItem: (id, updates) => { const i = taskChecklistItems.findIndex(ci => ci.id === id); if (i >= 0) Object.assign(taskChecklistItems[i], updates); },
 
+  // iCal Sync
+  getDemoIcal: (propertyId) => demoIcalFeeds[propertyId] || null,
+
   // Task Photos
   getTaskPhotos: (taskId) => taskPhotos.filter(p => p.task_id === taskId).sort((a, b) => a.uploaded_at.localeCompare(b.uploaded_at)),
   insertTaskPhoto: (record) => { record.id = uid(); record.uploaded_at = new Date().toISOString(); record.approved = false; taskPhotos.push(record); return record; },
@@ -192,6 +195,59 @@ let templateItems = [
   { id: uid(), template_id: checklistTemplates[2].id, label: 'Check pool equipment and heater', sort_order: 3, photo_required: false },
   { id: uid(), template_id: checklistTemplates[2].id, label: 'Adjust chemicals as needed', sort_order: 4, photo_required: true },
 ];
+
+// Demo iCal data - simulates Airbnb calendar feeds
+const demoIcalFeeds = {};
+
+// Generate demo iCal for the first property (Gulf Shore Condo)
+(function buildDemoIcal() {
+  const futureDate = (daysFromNow) => {
+    const d = new Date(Date.now() + daysFromNow * 86400000);
+    return d.toISOString().split('T')[0].replace(/-/g, '');
+  };
+
+  // Property 0: Gulf Shore Condo - has some future bookings
+  demoIcalFeeds[propIds[0]] = `BEGIN:VCALENDAR
+PRODID:-//Airbnb Inc//Hosting Calendar 1.0//EN
+VERSION:2.0
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:${futureDate(3)}
+DTEND;VALUE=DATE:${futureDate(7)}
+SUMMARY:Reserved - Emily Watson
+UID:demo-booking-1@airbnb.com
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:${futureDate(8)}
+DTEND;VALUE=DATE:${futureDate(12)}
+SUMMARY:Reserved - Marcus Johnson
+UID:demo-booking-2@airbnb.com
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:${futureDate(15)}
+DTEND;VALUE=DATE:${futureDate(20)}
+SUMMARY:Reserved - The Rodriguez Family
+UID:demo-booking-3@airbnb.com
+END:VEVENT
+END:VCALENDAR`;
+
+  // Property 1: Naples Park Bungalow
+  demoIcalFeeds[propIds[1]] = `BEGIN:VCALENDAR
+PRODID:-//Vrbo//Hosting Calendar 1.0//EN
+VERSION:2.0
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:${futureDate(5)}
+DTEND;VALUE=DATE:${futureDate(10)}
+SUMMARY:Booked - Sarah Kim
+UID:demo-booking-4@vrbo.com
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:${futureDate(11)}
+DTEND;VALUE=DATE:${futureDate(14)}
+SUMMARY:Booked - David Chen
+UID:demo-booking-5@vrbo.com
+END:VEVENT
+END:VCALENDAR`;
+})();
 
 let taskChecklistItems = [];
 let taskPhotos = [];
